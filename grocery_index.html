@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>🛒 Grocery Planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --sage:#5a7c4e;--sage-light:#7da86e;--sage-pale:#e8f2e4;--sage-deep:#3a5232;
+  --cream:#faf8f3;--cream2:#f2ede3;--cream3:#e8e1d4;
+  --ink:#1c1c18;--ink2:#4a4a42;--ink3:#8a8a7e;
+  --white:#ffffff;--red:#c0392b;--red-pale:#fdecea;
+  --radius:16px;--radius-sm:10px;
+  --shadow:0 2px 16px rgba(28,28,24,0.08);--shadow-lg:0 8px 40px rgba(28,28,24,0.14);
+}
+html{scroll-behavior:smooth}
+body{font-family:'Outfit',sans-serif;background:var(--cream);color:var(--ink);min-height:100vh;overflow-x:hidden}
+#root{min-height:100vh}
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:var(--cream2)}
+::-webkit-scrollbar-thumb{background:var(--cream3);border-radius:3px}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes popIn{0%{opacity:0;transform:scale(0.85)}70%{transform:scale(1.04)}100%{opacity:1;transform:scale(1)}}
+@keyframes rowIn{from{opacity:0;transform:translateX(-16px)}to{opacity:1;transform:translateX(0)}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+@keyframes float{0%,100%{transform:translateY(0px)}50%{transform:translateY(-7px)}}
+@keyframes toastIn{from{transform:translateY(80px) scale(0.9);opacity:0}to{transform:translateY(0) scale(1);opacity:1}}
+@keyframes toastOut{from{transform:translateY(0) scale(1);opacity:1}to{transform:translateY(80px) scale(0.9);opacity:0}}
+@keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+
+.app-shell{min-height:100vh;display:flex;flex-direction:column}
+
+/* HERO */
+.hero{
+  background:linear-gradient(140deg,var(--sage-deep) 0%,var(--sage) 55%,var(--sage-light) 100%);
+  color:var(--white);padding:3rem 1.5rem 5.5rem;position:relative;overflow:hidden;
+}
+.hero::before{
+  content:'';position:absolute;inset:0;
+  background:url("data:image/svg+xml,%3Csvg width='80' height='80' viewBox='0 0 80 80' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23ffffff' fill-opacity='0.035'%3E%3Ccircle cx='40' cy='40' r='2.5'/%3E%3C/g%3E%3C/svg%3E");
+}
+.hero-blob{position:absolute;border-radius:50%;background:rgba(255,255,255,0.06)}
+.hero-blob-1{width:320px;height:320px;top:-100px;right:-80px}
+.hero-blob-2{width:200px;height:200px;bottom:-60px;left:-40px}
+.hero-content{position:relative;max-width:720px;margin:0 auto;text-align:center}
+.hero-icon{font-size:54px;display:block;margin-bottom:1rem;animation:float 3s ease-in-out infinite;filter:drop-shadow(0 4px 14px rgba(0,0,0,0.2))}
+.hero h1{font-family:'Playfair Display',serif;font-size:clamp(2rem,5vw,3.2rem);font-weight:900;letter-spacing:-1px;line-height:1.1;margin-bottom:.5rem;text-shadow:0 2px 12px rgba(0,0,0,0.15)}
+.hero-sub{font-size:1rem;opacity:.75;font-weight:300;letter-spacing:.02em}
+.hero-chips{display:flex;justify-content:center;gap:10px;margin-top:1.25rem;flex-wrap:wrap}
+.hero-chip{background:rgba(255,255,255,0.13);border:1px solid rgba(255,255,255,0.22);border-radius:20px;padding:5px 14px;font-size:12px;font-weight:500;letter-spacing:.03em;backdrop-filter:blur(6px)}
+
+/* MAIN */
+.main-card{max-width:720px;margin:-3.5rem auto 0;padding:0 1rem 4rem;position:relative;z-index:2;width:100%}
+
+/* TABS */
+.tab-bar{background:var(--white);border-radius:var(--radius);padding:6px;display:flex;gap:4px;margin-bottom:1.5rem;box-shadow:var(--shadow)}
+.tab-btn{flex:1;padding:10px 8px;border:none;border-radius:10px;font-family:'Outfit',sans-serif;font-size:14px;font-weight:500;cursor:pointer;transition:all .22s cubic-bezier(.34,1.2,.64,1);color:var(--ink3);background:transparent}
+.tab-btn.active{background:var(--sage);color:var(--white);box-shadow:0 3px 12px rgba(90,124,78,.4);transform:translateY(-1px)}
+.tab-btn:not(.active):hover{background:var(--cream2);color:var(--ink2)}
+.tab-badge{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;font-size:10px;font-weight:600;margin-left:6px;background:rgba(255,255,255,0.25);vertical-align:middle}
+.tab-btn:not(.active) .tab-badge{background:var(--sage-pale);color:var(--sage-deep)}
+
+/* ADD FORM */
+.add-section{background:var(--white);border-radius:var(--radius);padding:1.5rem;margin-bottom:1.25rem;box-shadow:var(--shadow);animation:fadeUp .4s ease both}
+.add-section-title{font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);margin-bottom:1rem}
+.form-grid{display:grid;grid-template-columns:1fr 90px 110px auto;gap:10px;align-items:end}
+@media(max-width:520px){.form-grid{grid-template-columns:1fr 70px 90px auto}}
+@media(max-width:400px){.form-grid{grid-template-columns:1fr 1fr}.form-grid .add-btn-wrap{grid-column:1/-1;display:flex;justify-content:flex-end}}
+.field-group{display:flex;flex-direction:column;gap:5px}
+.field-label{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3)}
+.field-input,.field-select{font-family:'Outfit',sans-serif;font-size:14px;padding:10px 12px;border:1.5px solid var(--cream3);border-radius:var(--radius-sm);background:var(--cream);color:var(--ink);transition:border-color .18s,box-shadow .18s,background .18s;width:100%;outline:none;-webkit-appearance:none}
+.field-input:focus,.field-select:focus{border-color:var(--sage);box-shadow:0 0 0 3px rgba(90,124,78,.12);background:var(--white)}
+.field-input.error{border-color:var(--red);animation:shake .3s ease;box-shadow:0 0 0 3px rgba(192,57,43,.1)}
+.add-btn{width:44px;height:44px;border-radius:12px;background:var(--sage);border:none;color:var(--white);font-size:26px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .2s cubic-bezier(.34,1.56,.64,1);box-shadow:0 3px 12px rgba(90,124,78,.35);flex-shrink:0;line-height:1}
+.add-btn:hover{background:var(--sage-deep);transform:scale(1.12) rotate(6deg);box-shadow:0 6px 20px rgba(90,124,78,.45)}
+.add-btn:active{transform:scale(.95)}
+
+/* ITEMS */
+.items-card{background:var(--white);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);margin-bottom:1.25rem;animation:fadeUp .4s .05s ease both}
+.items-head{display:grid;grid-template-columns:1fr 80px 90px 40px;gap:8px;padding:10px 18px;background:var(--cream);border-bottom:1px solid var(--cream3);font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3)}
+.item-row{display:grid;grid-template-columns:1fr 80px 90px 40px;gap:8px;align-items:center;padding:13px 18px;border-bottom:1px solid var(--cream2);transition:background .15s;animation:rowIn .28s ease both}
+.item-row:last-child{border-bottom:none}
+.item-row:hover{background:var(--cream)}
+.item-name-cell{display:flex;align-items:center;gap:10px}
+.item-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.item-name-text{font-size:14px;font-weight:500}
+.item-qty-cell{font-size:14px;font-weight:600;color:var(--sage-deep);text-align:right}
+.item-unit-cell{text-align:right}
+.unit-pill{display:inline-block;background:var(--sage-pale);color:var(--sage-deep);border-radius:20px;padding:3px 10px;font-size:11px;font-weight:600}
+.del-btn{width:30px;height:30px;border-radius:8px;border:none;background:transparent;color:var(--ink3);font-size:15px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .18s;margin:0 auto}
+.del-btn:hover{background:var(--red-pale);color:var(--red);transform:scale(1.12)}
+
+.empty-state{padding:3rem 2rem;text-align:center}
+.empty-icon{font-size:48px;display:block;margin-bottom:1rem;opacity:.35;animation:float 4s ease-in-out infinite}
+.empty-title{font-size:15px;font-weight:500;color:var(--ink2);margin-bottom:4px}
+.empty-sub{font-size:13px;color:var(--ink3)}
+
+/* STATS */
+.stats-bar{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:1.25rem;animation:fadeUp .4s .1s ease both}
+.stat-card{background:var(--white);border-radius:var(--radius-sm);padding:14px 12px;text-align:center;box-shadow:var(--shadow);transition:transform .2s;position:relative;overflow:hidden}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--sage),var(--sage-light))}
+.stat-card:hover{transform:translateY(-2px)}
+.stat-val{font-family:'Playfair Display',serif;font-size:26px;font-weight:700;color:var(--sage-deep);line-height:1;margin-bottom:4px}
+.stat-lbl{font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3)}
+
+/* ACTIONS */
+.action-bar{display:flex;gap:10px;margin-bottom:2rem;animation:fadeUp .4s .15s ease both}
+.btn-save{flex:1;padding:13px 20px;background:linear-gradient(135deg,var(--sage-deep),var(--sage));color:var(--white);border:none;border-radius:var(--radius-sm);font-family:'Outfit',sans-serif;font-size:15px;font-weight:600;cursor:pointer;transition:all .22s;box-shadow:0 4px 16px rgba(90,124,78,.35);letter-spacing:.01em}
+.btn-save:hover{box-shadow:0 6px 24px rgba(90,124,78,.5);transform:translateY(-1px)}
+.btn-save:active{transform:translateY(0)}
+.btn-save:disabled{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none}
+.btn-clear{padding:13px 18px;background:var(--white);color:var(--ink2);border:1.5px solid var(--cream3);border-radius:var(--radius-sm);font-family:'Outfit',sans-serif;font-size:14px;font-weight:500;cursor:pointer;transition:all .18s}
+.btn-clear:hover{background:var(--red-pale);border-color:rgba(192,57,43,.3);color:var(--red)}
+
+/* HISTORY */
+.search-bar{position:relative;margin-bottom:1rem}
+.search-input{width:100%;font-family:'Outfit',sans-serif;font-size:14px;padding:10px 14px 10px 38px;border:1.5px solid var(--cream3);border-radius:var(--radius-sm);background:var(--white);color:var(--ink);outline:none;transition:border-color .18s,box-shadow .18s}
+.search-input:focus{border-color:var(--sage);box-shadow:0 0 0 3px rgba(90,124,78,.1)}
+.search-icon{position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:14px;pointer-events:none}
+
+.history-empty{background:var(--white);border-radius:var(--radius);padding:3rem 2rem;text-align:center;box-shadow:var(--shadow);animation:fadeUp .4s ease both}
+.history-card{background:var(--white);border-radius:var(--radius);margin-bottom:12px;box-shadow:var(--shadow);overflow:hidden;animation:fadeUp .35s ease both;transition:box-shadow .2s}
+.history-card:hover{box-shadow:var(--shadow-lg)}
+.history-head{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;cursor:pointer;transition:background .15s;user-select:none}
+.history-head:hover{background:var(--cream)}
+.history-head-left{display:flex;align-items:center;gap:12px}
+.history-month-icon{width:42px;height:42px;background:var(--sage-pale);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+.history-title{font-family:'Playfair Display',serif;font-size:16px;font-weight:700;margin-bottom:2px}
+.history-meta{font-size:12px;color:var(--ink3)}
+.history-right{display:flex;align-items:center;gap:12px}
+.history-count{background:var(--sage-pale);color:var(--sage-deep);border-radius:20px;padding:4px 12px;font-size:12px;font-weight:600}
+.chevron{font-size:11px;color:var(--ink3);transition:transform .25s;display:block}
+.chevron.open{transform:rotate(180deg)}
+.history-body{overflow:hidden;transition:max-height .35s cubic-bezier(.4,0,.2,1);max-height:0}
+.history-body.open{max-height:1200px}
+.history-body-inner{border-top:1px solid var(--cream3)}
+.history-item-row{display:flex;justify-content:space-between;align-items:center;padding:9px 20px;border-bottom:1px solid var(--cream2);font-size:13px}
+.history-item-row:last-of-type{border-bottom:none}
+.history-item-name{font-weight:500}
+.history-item-right{display:flex;align-items:center;gap:8px;color:var(--ink3)}
+.history-item-qty{font-weight:600;color:var(--sage-deep)}
+.history-actions{display:flex;gap:8px;padding:12px 20px;background:var(--cream);border-top:1px solid var(--cream3)}
+.btn-reload{padding:8px 16px;background:var(--sage);color:var(--white);border:none;border-radius:8px;font-family:'Outfit',sans-serif;font-size:13px;font-weight:500;cursor:pointer;transition:all .18s}
+.btn-reload:hover{background:var(--sage-deep);transform:scale(1.03)}
+.btn-del-order{padding:8px 16px;background:transparent;color:var(--red);border:1.5px solid rgba(192,57,43,.25);border-radius:8px;font-family:'Outfit',sans-serif;font-size:13px;font-weight:500;cursor:pointer;transition:all .18s}
+.btn-del-order:hover{background:var(--red-pale);border-color:var(--red)}
+
+/* TOAST */
+.toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--white);padding:12px 24px;border-radius:50px;font-size:14px;font-weight:500;z-index:999;pointer-events:none;display:flex;align-items:center;gap:8px;box-shadow:0 8px 30px rgba(0,0,0,0.25);white-space:nowrap}
+.toast.entering{animation:toastIn .4s cubic-bezier(.34,1.56,.64,1) both}
+.toast.leaving{animation:toastOut .3s ease both}
+.toast-icon{font-size:16px}
+
+/* CONFIRM */
+.overlay{position:fixed;inset:0;background:rgba(28,28,24,.45);z-index:100;display:flex;align-items:center;justify-content:center;animation:fadeIn .2s ease;backdrop-filter:blur(3px);padding:1rem}
+.dialog{background:var(--white);border-radius:20px;padding:2rem;max-width:360px;width:100%;box-shadow:var(--shadow-lg);animation:popIn .3s cubic-bezier(.34,1.56,.64,1) both;text-align:center}
+.dialog-icon{font-size:40px;margin-bottom:1rem;display:block}
+.dialog-title{font-family:'Playfair Display',serif;font-size:20px;font-weight:700;margin-bottom:8px}
+.dialog-msg{font-size:14px;color:var(--ink2);line-height:1.6;margin-bottom:1.5rem}
+.dialog-btns{display:flex;gap:10px}
+.dialog-cancel{flex:1;padding:11px;background:var(--cream2);color:var(--ink2);border:none;border-radius:var(--radius-sm);font-family:'Outfit',sans-serif;font-size:14px;font-weight:500;cursor:pointer;transition:background .15s}
+.dialog-cancel:hover{background:var(--cream3)}
+.dialog-confirm{flex:1;padding:11px;background:var(--red);color:var(--white);border:none;border-radius:var(--radius-sm);font-family:'Outfit',sans-serif;font-size:14px;font-weight:500;cursor:pointer;transition:all .18s}
+.dialog-confirm:hover{background:#a93226;box-shadow:0 4px 14px rgba(192,57,43,.35)}
+
+/* DOT COLORS */
+.dot-0{background:#5a7c4e}.dot-1{background:#d97706}.dot-2{background:#7c5a6e}.dot-3{background:#5a6e7c}
+.dot-4{background:#7c6e5a}.dot-5{background:#5a7c6e}.dot-6{background:#7c5a5a}.dot-7{background:#6e7c5a}
+
+.panel{animation:fadeIn .25s ease}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useRef, useCallback } = React;
+
+const STORAGE_KEY = 'grocery_planner_v3';
+const UNITS = ['kg','litres','pcs','g','ml','packets','dozen','boxes'];
+const MONTH_ICONS = ['🍊','🥬','🌽','🍓','🍇','🌿','🥭','🍅','🥜','🍠','🧅','🎄'];
+const DOT_COLORS = ['dot-0','dot-1','dot-2','dot-3','dot-4','dot-5','dot-6','dot-7'];
+
+const loadData = () => {
+  try { const r = localStorage.getItem(STORAGE_KEY); return r ? JSON.parse(r) : {current:[],history:[]}; }
+  catch { return {current:[],history:[]}; }
+};
+const saveData = d => { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(d)); } catch {} };
+const fmt = n => n % 1 === 0 ? n : parseFloat(parseFloat(n).toFixed(2));
+function dotColor(name) { let h=0; for(let c of name){h=(h<<5)-h+c.charCodeAt(0);h|=0;} return DOT_COLORS[Math.abs(h)%DOT_COLORS.length]; }
+
+function Toast({ toasts }) {
+  return (
+    <div style={{position:'fixed',bottom:28,left:'50%',transform:'translateX(-50%)',zIndex:999,display:'flex',flexDirection:'column',gap:8,alignItems:'center',pointerEvents:'none'}}>
+      {toasts.map(t => (
+        <div key={t.id} className={`toast ${t.state}`}>
+          <span className="toast-icon">{t.icon}</span>{t.msg}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function ConfirmDialog({ msg, icon='⚠️', onConfirm, onCancel }) {
+  return (
+    <div className="overlay" onClick={onCancel}>
+      <div className="dialog" onClick={e => e.stopPropagation()}>
+        <span className="dialog-icon">{icon}</span>
+        <div className="dialog-title">Are you sure?</div>
+        <div className="dialog-msg">{msg}</div>
+        <div className="dialog-btns">
+          <button className="dialog-cancel" onClick={onCancel}>Cancel</button>
+          <button className="dialog-confirm" onClick={onConfirm}>Delete</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function StatCard({ val, lbl }) {
+  const [display, setDisplay] = useState(val);
+  const prev = useRef(val);
+  useEffect(() => {
+    const end = typeof val === 'number' ? val : 0;
+    const start = typeof prev.current === 'number' ? prev.current : 0;
+    if (start === end) { setDisplay(val); return; }
+    let startTime;
+    const step = ts => {
+      if (!startTime) startTime = ts;
+      const p = Math.min((ts - startTime) / 300, 1);
+      setDisplay(+(start + (end - start) * p).toFixed(1));
+      if (p < 1) requestAnimationFrame(step);
+      else setDisplay(val);
+    };
+    requestAnimationFrame(step);
+    prev.current = val;
+  }, [val]);
+  return (
+    <div className="stat-card">
+      <div className="stat-val">{display}</div>
+      <div className="stat-lbl">{lbl}</div>
+    </div>
+  );
+}
+
+function EmptyState({ icon, title, sub }) {
+  return (
+    <div className="empty-state">
+      <span className="empty-icon">{icon}</span>
+      <div className="empty-title">{title}</div>
+      <div className="empty-sub">{sub}</div>
+    </div>
+  );
+}
+
+function HistoryCard({ order, idx, onReload, onDelete }) {
+  const [open, setOpen] = useState(false);
+  const icon = MONTH_ICONS[new Date(order.ts||Date.now()).getMonth()] || '🛒';
+  return (
+    <div className="history-card" style={{animationDelay:`${idx*0.06}s`}}>
+      <div className="history-head" onClick={() => setOpen(o => !o)}>
+        <div className="history-head-left">
+          <div className="history-month-icon">{icon}</div>
+          <div>
+            <div className="history-title">{order.label}</div>
+            <div className="history-meta">Saved {order.date}</div>
+          </div>
+        </div>
+        <div className="history-right">
+          <span className="history-count">{order.items.length} items</span>
+          <span className={`chevron ${open?'open':''}`}>▼</span>
+        </div>
+      </div>
+      <div className={`history-body ${open?'open':''}`}>
+        <div className="history-body-inner">
+          {order.items.map((item, i) => (
+            <div key={i} className="history-item-row">
+              <span className="history-item-name">{item.name}</span>
+              <div className="history-item-right">
+                <span className="history-item-qty">{fmt(item.qty)}</span>
+                <span className="unit-pill">{item.unit}</span>
+              </div>
+            </div>
+          ))}
+          <div className="history-actions">
+            <button className="btn-reload" onClick={() => onReload(idx)}>↺ Reload to Current</button>
+            <button className="btn-del-order" onClick={() => onDelete(idx)}>Delete</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function App() {
+  const [tab, setTab] = useState('order');
+  const [data, setData] = useState(loadData);
+  const [name, setName] = useState('');
+  const [qty, setQty] = useState('');
+  const [unit, setUnit] = useState('kg');
+  const [nameErr, setNameErr] = useState(false);
+  const [qtyErr, setQtyErr] = useState(false);
+  const [toasts, setToasts] = useState([]);
+  const [confirm, setConfirm] = useState(null);
+  const [search, setSearch] = useState('');
+  const nameRef = useRef();
+
+  useEffect(() => { saveData(data); }, [data]);
+
+  const showToast = useCallback((msg, icon='✓') => {
+    const id = Date.now() + Math.random();
+    setToasts(t => [...t, {id, msg, icon, state:'entering'}]);
+    setTimeout(() => setToasts(t => t.map(x => x.id===id ? {...x, state:'leaving'} : x)), 2000);
+    setTimeout(() => setToasts(t => t.filter(x => x.id!==id)), 2400);
+  }, []);
+
+  const addItem = useCallback(() => {
+    let err = false;
+    if (!name.trim()) { setNameErr(true); err=true; setTimeout(()=>setNameErr(false),600); }
+    const q = parseFloat(qty);
+    if (!qty || isNaN(q) || q <= 0) { setQtyErr(true); err=true; setTimeout(()=>setQtyErr(false),600); }
+    if (err) return;
+    setData(d => ({...d, current: [...d.current, {id:Date.now(), name:name.trim(), qty:q, unit}]}));
+    setName(''); setQty('');
+    nameRef.current?.focus();
+    showToast(`${name.trim()} added!`, '🛒');
+  }, [name, qty, unit, showToast]);
+
+  const deleteItem = useCallback(id => {
+    setData(d => ({...d, current: d.current.filter(i => i.id!==id)}));
+  }, []);
+
+  const clearAll = useCallback(() => {
+    if (!data.current.length) return;
+    setConfirm({msg:'This will remove all items from your current list.', icon:'🗑️',
+      action: () => { setData(d => ({...d, current:[]})); showToast('List cleared','🗑️'); }
+    });
+  }, [data.current.length, showToast]);
+
+  const placeOrder = useCallback(() => {
+    if (!data.current.length) { showToast('Add some items first!','⚠️'); return; }
+    const now = new Date();
+    const entry = {
+      id: Date.now(), ts: Date.now(),
+      label: now.toLocaleString('en-IN',{month:'long',year:'numeric'}),
+      date: now.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}),
+      items: [...data.current]
+    };
+    setData(d => ({current:[], history:[entry,...d.history]}));
+    showToast('Order saved to history!','✅');
+  }, [data.current, showToast]);
+
+  const reloadOrder = useCallback(idx => {
+    const order = data.history[idx];
+    setData(d => ({...d, current: order.items.map(i => ({...i, id:Date.now()+Math.random()}))}));
+    setTab('order');
+    showToast(`Loaded from ${order.label}`,'↺');
+  }, [data.history, showToast]);
+
+  const deleteOrder = useCallback(idx => {
+    const order = data.history[idx];
+    setConfirm({msg:`Delete the order from "${order.label}"? This cannot be undone.`, icon:'📋',
+      action: () => { setData(d => ({...d, history:d.history.filter((_,i)=>i!==idx)})); showToast('Order deleted','🗑️'); }
+    });
+  }, [data.history, showToast]);
+
+  const totalKg = data.current.filter(i=>i.unit==='kg').reduce((s,i)=>s+i.qty,0);
+  const totalLit = data.current.filter(i=>i.unit==='litres').reduce((s,i)=>s+i.qty,0);
+  const filteredHistory = search.trim()
+    ? data.history.filter(o => o.label.toLowerCase().includes(search.toLowerCase()) ||
+        o.items.some(i => i.name.toLowerCase().includes(search.toLowerCase())))
+    : data.history;
+
+  const now = new Date();
+  const monthLabel = now.toLocaleString('en-IN',{month:'long',year:'numeric'});
+
+  return (
+    <div className="app-shell">
+      <div className="hero">
+        <div className="hero-blob hero-blob-1"></div>
+        <div className="hero-blob hero-blob-2"></div>
+        <div className="hero-content">
+          <span className="hero-icon">🛒</span>
+          <h1>Grocery Planner</h1>
+          <p className="hero-sub">Organise your monthly grocery runs with ease</p>
+          <div className="hero-chips">
+            <span className="hero-chip">📦 Track Orders</span>
+            <span className="hero-chip">📜 Full History</span>
+            <span className="hero-chip">⚡ Instant Save</span>
+          </div>
+        </div>
+      </div>
+
+      <div className="main-card">
+        <div className="tab-bar">
+          <button className={`tab-btn ${tab==='order'?'active':''}`} onClick={() => setTab('order')}>
+            Current Order
+            {data.current.length > 0 && <span className="tab-badge">{data.current.length}</span>}
+          </button>
+          <button className={`tab-btn ${tab==='history'?'active':''}`} onClick={() => setTab('history')}>
+            Order History
+            {data.history.length > 0 && <span className="tab-badge">{data.history.length}</span>}
+          </button>
+        </div>
+
+        {tab === 'order' && (
+          <div className="panel">
+            <div className="add-section">
+              <div className="add-section-title">Add item to {monthLabel}</div>
+              <div className="form-grid">
+                <div className="field-group">
+                  <label className="field-label">Item Name</label>
+                  <input ref={nameRef} className={`field-input ${nameErr?'error':''}`}
+                    value={name} onChange={e=>setName(e.target.value)}
+                    onKeyDown={e=>e.key==='Enter'&&addItem()}
+                    placeholder="e.g. Basmati Rice" autoComplete="off"/>
+                </div>
+                <div className="field-group">
+                  <label className="field-label">Quantity</label>
+                  <input className={`field-input ${qtyErr?'error':''}`} type="number"
+                    value={qty} onChange={e=>setQty(e.target.value)}
+                    onKeyDown={e=>e.key==='Enter'&&addItem()}
+                    placeholder="0" min="0.1" step="0.1"/>
+                </div>
+                <div className="field-group">
+                  <label className="field-label">Unit</label>
+                  <select className="field-select" value={unit} onChange={e=>setUnit(e.target.value)}>
+                    {UNITS.map(u => <option key={u}>{u}</option>)}
+                  </select>
+                </div>
+                <div className="add-btn-wrap" style={{paddingTop:'18px'}}>
+                  <button className="add-btn" onClick={addItem} title="Add item">+</button>
+                </div>
+              </div>
+            </div>
+
+            <div className="items-card">
+              {data.current.length === 0 ? (
+                <EmptyState icon="🧺" title="Your list is empty" sub="Add items above to get started"/>
+              ) : (
+                <>
+                  <div className="items-head">
+                    <span>Item</span>
+                    <span style={{textAlign:'right'}}>Qty</span>
+                    <span style={{textAlign:'right'}}>Unit</span>
+                    <span></span>
+                  </div>
+                  {data.current.map((item,i) => (
+                    <div key={item.id} className="item-row" style={{animationDelay:`${i*0.04}s`}}>
+                      <div className="item-name-cell">
+                        <div className={`item-dot ${dotColor(item.name)}`}></div>
+                        <span className="item-name-text">{item.name}</span>
+                      </div>
+                      <div className="item-qty-cell">{fmt(item.qty)}</div>
+                      <div className="item-unit-cell"><span className="unit-pill">{item.unit}</span></div>
+                      <button className="del-btn" onClick={()=>deleteItem(item.id)} title="Remove">✕</button>
+                    </div>
+                  ))}
+                </>
+              )}
+            </div>
+
+            <div className="stats-bar">
+              <StatCard val={data.current.length} lbl="Total Items"/>
+              <StatCard val={fmt(totalKg)} lbl="Total kg"/>
+              <StatCard val={fmt(totalLit)} lbl="Total Litres"/>
+            </div>
+
+            <div className="action-bar">
+              <button className="btn-save" onClick={placeOrder} disabled={!data.current.length}>
+                ✓ Save Order for {monthLabel}
+              </button>
+              <button className="btn-clear" onClick={clearAll}>Clear</button>
+            </div>
+          </div>
+        )}
+
+        {tab === 'history' && (
+          <div className="panel">
+            {data.history.length === 0 ? (
+              <div className="history-empty">
+                <EmptyState icon="📋" title="No orders saved yet" sub="Save your first order from the Current Order tab"/>
+              </div>
+            ) : (
+              <>
+                <div className="search-bar">
+                  <span className="search-icon">🔍</span>
+                  <input className="search-input" placeholder="Search orders or items…"
+                    value={search} onChange={e=>setSearch(e.target.value)}/>
+                </div>
+                {filteredHistory.length === 0 ? (
+                  <div className="history-empty">
+                    <EmptyState icon="🔍" title="No results" sub={`No orders match "${search}"`}/>
+                  </div>
+                ) : filteredHistory.map((order,idx) => (
+                  <HistoryCard key={order.id} order={order} idx={idx}
+                    onReload={reloadOrder} onDelete={deleteOrder}/>
+                ))}
+              </>
+            )}
+          </div>
+        )}
+      </div>
+
+      <Toast toasts={toasts}/>
+      {confirm && (
+        <ConfirmDialog msg={confirm.msg} icon={confirm.icon}
+          onConfirm={() => { confirm.action(); setConfirm(null); }}
+          onCancel={() => setConfirm(null)}/>
+      )}
+    </div>
+  );
+}
+
+const root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(<App/>);
+</script>
+</body>
+</html>
